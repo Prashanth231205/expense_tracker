@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RupeeLedger — Expense Tracker</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <span class="brand-badge">₹</span>
+          <div>
+            <h1>RupeeLedger</h1>
+            <span class="brand-sub">Personal Expense Tracker</span>
+          </div>
+        </div>
+
+        <div class="month-switcher" aria-label="Active Month">
+          <button type="button" id="btn-prev-month" class="icon-btn" title="Previous Month">&#8249;</button>
+          <input type="month" id="month-picker" class="month-input" aria-label="Select Month" />
+          <button type="button" id="btn-next-month" class="icon-btn" title="Next Month">&#8250;</button>
+          <button type="button" id="btn-today-month" class="btn btn-ghost btn-sm">This Month</button>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="search-quick">
+          <input type="search" id="global-search" placeholder="Search merchant, note, category..." autocomplete="off" />
+        </div>
+        <button type="button" id="btn-open-categories" class="btn btn-secondary">Categories</button>
+        <button type="button" id="btn-open-io" class="btn btn-secondary">Export / Import</button>
+        <button type="button" id="btn-theme-toggle" class="icon-btn" title="Toggle Dark/Light Theme">🌙</button>
+        <button type="button" id="btn-add-expense" class="btn btn-primary">+ Add Expense</button>
+      </div>
+    </header>
+
+    <section id="alert-banner" class="alert-banner hidden" aria-live="polite"></section>
+
+    <nav class="tab-nav" role="tablist">
+      <button type="button" class="tab-btn active" data-tab="overview" role="tab" aria-selected="true">Overview</button>
+      <button type="button" class="tab-btn" data-tab="ledger" role="tab" aria-selected="false">Expenses Ledger</button>
+      <button type="button" class="tab-btn" data-tab="budgets" role="tab" aria-selected="false">Budgets &amp; Alerts</button>
+      <button type="button" class="tab-btn" data-tab="recurring" role="tab" aria-selected="false">Recurring</button>
+    </nav>
+
+    <main class="main-content">
+      <!-- OVERVIEW TAB -->
+      <section id="tab-overview" class="tab-panel active">
+        <article class="overview-hero">
+          <div class="hero-copy">
+            <span class="hero-eyebrow" id="hero-eyebrow">Monthly Financial Pulse</span>
+            <h2 class="hero-title" id="overview-hero-title">Current Month Overview</h2>
+            <p class="hero-insight" id="overview-hero-insight">Tracking your daily spend, categories, and budget pace in INR (₹).</p>
+            <div class="hero-actions">
+              <button type="button" id="btn-hero-add" class="btn btn-primary btn-sm">+ Log Expense</button>
+              <button type="button" id="btn-seed-demo" class="btn btn-secondary btn-sm hidden">✨ Load Sample Month</button>
+              <button type="button" id="btn-hero-budgets" class="btn btn-ghost btn-sm">Set Budget</button>
+            </div>
+          </div>
+          <div class="hero-controls">
+            <span class="muted-label">Custom Date Range</span>
+            <div class="range-bar">
+              <input type="date" id="dash-start-date" aria-label="Dashboard Start Date" />
+              <span class="muted-label">to</span>
+              <input type="date" id="dash-end-date" aria-label="Dashboard End Date" />
+              <button type="button" id="btn-dash-apply-range" class="btn btn-secondary btn-sm">Apply</button>
+              <button type="button" id="btn-dash-reset-range" class="btn btn-ghost btn-sm hidden">Reset</button>
+            </div>
+          </div>
+        </article>
+
+        <div class="kpi-grid">
+          <article class="kpi-card kpi-accent-primary">
+            <div class="kpi-head">
+              <span class="kpi-label">Total Spent</span>
+              <span class="kpi-icon" aria-hidden="true">💳</span>
+            </div>
+            <strong class="kpi-value tabular" id="kpi-total-spent">₹0.00</strong>
+            <span class="kpi-sub" id="kpi-mom-delta">—</span>
+          </article>
+          <article class="kpi-card kpi-accent-ok">
+            <div class="kpi-head">
+              <span class="kpi-label">Monthly Budget</span>
+              <span class="kpi-icon" aria-hidden="true">🎯</span>
+            </div>
+            <strong class="kpi-value tabular" id="kpi-budget-status">Not set</strong>
+            <div id="kpi-budget-track" class="progress-track kpi-mini-track hidden">
+              <div id="kpi-budget-fill" class="progress-fill" style="width:0%"></div>
+            </div>
+            <span class="kpi-sub" id="kpi-budget-sub">Configure in Budgets &amp; Alerts</span>
+          </article>
+          <article class="kpi-card kpi-accent-violet">
+            <div class="kpi-head">
+              <span class="kpi-label">Transactions</span>
+              <span class="kpi-icon" aria-hidden="true">🧾</span>
+            </div>
+            <strong class="kpi-value tabular" id="kpi-tx-count">0</strong>
+            <span class="kpi-sub" id="kpi-highest-tx">Highest: ₹0.00</span>
+          </article>
+          <article class="kpi-card kpi-accent-amber">
+            <div class="kpi-head">
+              <span class="kpi-label">Avg Daily Spend</span>
+              <span class="kpi-icon" aria-hidden="true">📈</span>
+            </div>
+            <strong class="kpi-value tabular" id="kpi-avg-daily">₹0.00</strong>
+            <span class="kpi-sub" id="kpi-period-label">Current month</span>
+          </article>
+        </div>
+
+        <div class="charts-grid">
+          <article class="card chart-card">
+            <div class="card-header">
+              <div>
+                <h2>Daily Spending Trend</h2>
+                <span class="card-subtitle" id="trend-subtitle"></span>
+              </div>
+              <span class="pill-tag tabular hidden" id="trend-peak-badge"></span>
+            </div>
+            <div id="daily-trend-chart" class="chart-box"></div>
+          </article>
+
+          <article class="card chart-card">
+            <div class="card-header">
+              <div>
+                <h2>Spend by Category</h2>
+                <span class="card-subtitle" id="category-subtitle"></span>
+              </div>
+            </div>
+            <div class="donut-layout">
+              <div id="category-donut-chart" class="donut-box"></div>
+              <div id="category-legend" class="donut-legend"></div>
+            </div>
+          </article>
+        </div>
+
+        <div class="overview-bottom-grid">
+          <article class="card">
+            <div class="card-header">
+              <h2>Payment Methods</h2>
+              <span class="card-subtitle" id="pm-subtitle">Share of spend</span>
+            </div>
+            <div id="payment-breakdown" class="payment-bars"></div>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <h2>Budget Health</h2>
+              <button type="button" id="btn-manage-budgets" class="btn btn-ghost btn-sm">Manage →</button>
+            </div>
+            <div id="overview-budgets-list" class="overview-budgets-list"></div>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <h2>Recent Expenses</h2>
+              <button type="button" id="btn-view-all-ledger" class="btn btn-ghost btn-sm">View All →</button>
+            </div>
+            <div id="recent-expenses-list" class="recent-list"></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- LEDGER TAB -->
+      <section id="tab-ledger" class="tab-panel">
+        <article class="card quick-add-card">
+          <div class="card-header">
+            <h2>Quick Add Expense</h2>
+            <span class="card-subtitle">Record an expense immediately in INR (₹)</span>
+          </div>
+          <form id="quick-add-form" class="quick-add-form">
+            <div class="field">
+              <label for="qa-amount">Amount (₹)</label>
+              <input type="number" id="qa-amount" step="0.01" min="0.01" placeholder="250.00" required />
+            </div>
+            <div class="field">
+              <label for="qa-category">Category</label>
+              <select id="qa-category" required></select>
+            </div>
+            <div class="field">
+              <label for="qa-payment">Payment</label>
+              <select id="qa-payment" required></select>
+            </div>
+            <div class="field">
+              <label for="qa-date">Date</label>
+              <input type="date" id="qa-date" required />
+            </div>
+            <div class="field">
+              <label for="qa-merchant">Merchant</label>
+              <input type="text" id="qa-merchant" maxlength="100" placeholder="e.g. Swiggy, Metro" />
+            </div>
+            <div class="field field-grow">
+              <label for="qa-note">Note</label>
+              <input type="text" id="qa-note" maxlength="300" placeholder="Optional details..." />
+            </div>
+            <div class="field field-action">
+              <button type="submit" class="btn btn-primary">Add</button>
+            </div>
+          </form>
+        </article>
+
+        <article class="card">
+          <div class="filter-bar">
+            <div class="field">
+              <label for="filter-q">Search</label>
+              <input type="search" id="filter-q" placeholder="Merchant, note, category..." />
+            </div>
+            <div class="field">
+              <label for="filter-preset">Preset</label>
+              <select id="filter-preset">
+                <option value="month">Selected Month</option>
+                <option value="last7">Last 7 Days</option>
+                <option value="last30">Last 30 Days</option>
+                <option value="all">All Time</option>
+                <option value="custom">Custom Dates</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="filter-start">From</label>
+              <input type="date" id="filter-start" />
+            </div>
+            <div class="field">
+              <label for="filter-end">To</label>
+              <input type="date" id="filter-end" />
+            </div>
+            <div class="field">
+              <label for="filter-category">Category</label>
+              <select id="filter-category">
+                <option value="">All Categories</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="filter-payment">Payment</label>
+              <select id="filter-payment">
+                <option value="">All Methods</option>
+              </select>
+            </div>
+            <div class="field field-sm">
+              <label for="filter-min">Min ₹</label>
+              <input type="number" id="filter-min" min="0" step="0.01" placeholder="0" />
+            </div>
+            <div class="field field-sm">
+              <label for="filter-max">Max ₹</label>
+              <input type="number" id="filter-max" min="0" step="0.01" placeholder="Any" />
+            </div>
+            <div class="field field-action">
+              <button type="button" id="btn-clear-filters" class="btn btn-ghost">Reset</button>
+            </div>
+          </div>
+
+          <div class="ledger-summary">
+            <span id="ledger-summary-text">0 expenses</span>
+            <strong class="tabular" id="ledger-summary-total">Total: ₹0.00</strong>
+          </div>
+
+          <div class="table-wrap">
+            <table class="ledger-table">
+              <thead>
+                <tr>
+                  <th><button type="button" class="sort-btn" data-sort="expense_date">Date <span class="sort-ind">▼</span></button></th>
+                  <th><button type="button" class="sort-btn" data-sort="category">Category <span class="sort-ind"></span></button></th>
+                  <th>Merchant &amp; Note</th>
+                  <th>Payment</th>
+                  <th class="text-right"><button type="button" class="sort-btn" data-sort="amount_paise">Amount <span class="sort-ind"></span></button></th>
+                  <th class="text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="ledger-tbody"></tbody>
+            </table>
+          </div>
+
+          <div class="pagination-bar">
+            <span id="pagination-info" class="muted-label">Page 1 of 1</span>
+            <div class="pagination-actions">
+              <button type="button" id="btn-page-prev" class="btn btn-secondary btn-sm">Previous</button>
+              <button type="button" id="btn-page-next" class="btn btn-secondary btn-sm">Next</button>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- BUDGETS TAB -->
+      <section id="tab-budgets" class="tab-panel">
+        <article class="card">
+          <div class="card-header">
+            <h2>Configure Monthly Budget</h2>
+            <span class="card-subtitle" id="budget-month-label"></span>
+          </div>
+          <form id="budget-form" class="inline-form">
+            <div class="field">
+              <label for="budget-scope">Scope</label>
+              <select id="budget-scope"></select>
+            </div>
+            <div class="field">
+              <label for="budget-limit">Monthly Limit (₹)</label>
+              <input type="number" id="budget-limit" step="0.01" min="1" placeholder="15000.00" required />
+            </div>
+            <div class="field field-sm">
+              <label for="budget-threshold">Alert at %</label>
+              <input type="number" id="budget-threshold" min="1" max="100" value="80" required />
+            </div>
+            <div class="field field-action">
+              <button type="submit" class="btn btn-primary">Save Budget</button>
+            </div>
+          </form>
+        </article>
+
+        <div id="budgets-grid" class="budgets-grid"></div>
+      </section>
+
+      <!-- RECURRING TAB -->
+      <section id="tab-recurring" class="tab-panel">
+        <article class="card">
+          <div class="card-header">
+            <h2>Add Recurring Expense</h2>
+            <button type="button" id="btn-run-recurring" class="btn btn-secondary btn-sm">Run Due Expenses Now</button>
+          </div>
+          <form id="recurring-form" class="quick-add-form">
+            <div class="field">
+              <label for="rec-amount">Amount (₹)</label>
+              <input type="number" id="rec-amount" step="0.01" min="0.01" placeholder="999.00" required />
+            </div>
+            <div class="field">
+              <label for="rec-category">Category</label>
+              <select id="rec-category" required></select>
+            </div>
+            <div class="field">
+              <label for="rec-payment">Payment</label>
+              <select id="rec-payment" required></select>
+            </div>
+            <div class="field">
+              <label for="rec-frequency">Frequency</label>
+              <select id="rec-frequency" required>
+                <option value="monthly">Monthly</option>
+                <option value="weekly">Weekly</option>
+                <option value="daily">Daily</option>
+                <option value="yearly">Yearly</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="rec-start">Start Date</label>
+              <input type="date" id="rec-start" required />
+            </div>
+            <div class="field">
+              <label for="rec-end">End Date (Optional)</label>
+              <input type="date" id="rec-end" />
+            </div>
+            <div class="field">
+              <label for="rec-merchant">Merchant</label>
+              <input type="text" id="rec-merchant" maxlength="100" placeholder="e.g. Broadband, Rent" />
+            </div>
+            <div class="field field-grow">
+              <label for="rec-note">Note</label>
+              <input type="text" id="rec-note" maxlength="300" placeholder="Auto-generated description..." />
+            </div>
+            <div class="field field-action">
+              <button type="submit" class="btn btn-primary">Create Rule</button>
+            </div>
+          </form>
+        </article>
+
+        <div id="recurring-list" class="recurring-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ADD / EDIT EXPENSE MODAL -->
+  <div id="expense-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="expense-modal-title">
+    <div class="modal-backdrop" data-close-modal="expense-modal"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="expense-modal-title">Add Expense</h3>
+        <button type="button" class="icon-btn" data-close-modal="expense-modal">&times;</button>
+      </div>
+      <form id="expense-modal-form" class="modal-body">
+        <input type="hidden" id="em-id" />
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="em-amount">Amount (₹)</label>
+            <input type="number" id="em-amount" step="0.01" min="0.01" required />
+          </div>
+          <div class="field">
+            <label for="em-date">Date</label>
+            <input type="date" id="em-date" required />
+          </div>
+          <div class="field">
+            <label for="em-category">Category</label>
+            <select id="em-category" required></select>
+          </div>
+          <div class="field">
+            <label for="em-payment">Payment Method</label>
+            <select id="em-payment" required></select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="em-merchant">Merchant / Payee</label>
+          <input type="text" id="em-merchant" maxlength="100" placeholder="Where did you spend?" />
+        </div>
+        <div class="field">
+          <label for="em-note">Notes</label>
+          <textarea id="em-note" rows="3" maxlength="300" placeholder="Optional notes..."></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="expense-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="em-submit-btn">Save Expense</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- CATEGORIES MODAL -->
+  <div id="categories-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="categories-modal-title">
+    <div class="modal-backdrop" data-close-modal="categories-modal"></div>
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h3 id="categories-modal-title">Manage Categories</h3>
+        <button type="button" class="icon-btn" data-close-modal="categories-modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="category-create-form" class="inline-form">
+          <div class="field field-grow">
+            <label for="cat-name">Category Name</label>
+            <input type="text" id="cat-name" maxlength="48" placeholder="e.g. Pets, Gifts" required />
+          </div>
+          <div class="field field-xs">
+            <label for="cat-icon">Icon</label>
+            <input type="text" id="cat-icon" maxlength="8" value="🏷️" required />
+          </div>
+          <div class="field field-xs">
+            <label for="cat-color">Color</label>
+            <input type="color" id="cat-color" value="#0ea5e9" required />
+          </div>
+          <div class="field field-action">
+            <button type="submit" class="btn btn-primary">Add Category</button>
+          </div>
+        </form>
+        <div id="cat-icon-suggestions" class="icon-suggestions" aria-live="polite"></div>
+        <div id="categories-list" class="categories-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXPORT / IMPORT MODAL -->
+  <div id="io-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="io-modal-title">
+    <div class="modal-backdrop" data-close-modal="io-modal"></div>
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h3 id="io-modal-title">Export &amp; Import Expenses</h3>
+        <button type="button" class="icon-btn" data-close-modal="io-modal">&times;</button>
+      </div>
+      <div class="modal-body io-sections">
+        <section class="io-box">
+          <h4>Export Data</h4>
+          <p class="muted-label">Download your expenses using the active ledger filters or export everything.</p>
+          <div class="io-btn-row">
+            <button type="button" id="btn-export-csv-filtered" class="btn btn-secondary">Export Filtered CSV</button>
+            <button type="button" id="btn-export-csv-all" class="btn btn-secondary">Export All CSV</button>
+            <button type="button" id="btn-export-json-all" class="btn btn-primary">Export Full JSON Backup</button>
+          </div>
+        </section>
+
+        <section class="io-box">
+          <h4>Import CSV or JSON</h4>
+          <p class="muted-label">CSV columns: <code>expense_date,amount_inr,category,payment_method,merchant,note</code></p>
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="import-format">Format</label>
+              <select id="import-format">
+                <option value="csv">CSV</option>
+                <option value="json">JSON</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="import-file">Choose File</label>
+              <input type="file" id="import-file" accept=".csv,.json,text/csv,application/json" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="import-content">Or Paste Content</label>
+            <textarea id="import-content" rows="5" placeholder="expense_date,amount_inr,category,payment_method,merchant,note&#10;2026-04-01,250.00,Food & Dining,UPI,Cafe,Coffee"></textarea>
+          </div>
+          <div class="io-btn-row">
+            <button type="button" id="btn-import-preview" class="btn btn-secondary">Validate &amp; Preview</button>
+            <button type="button" id="btn-import-confirm" class="btn btn-primary" disabled>Confirm Import</button>
+          </div>
+          <div id="import-preview-box" class="import-preview hidden"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/charts.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
